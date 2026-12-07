@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Loan EMI Calculator</title>
+<meta name="claude:search" content="A home loan EMI calculator for simple-interest loans repaid in two phases: equal principal EMIs first, with interest on the amount still owed worked out each period and kept aside, then that interest repaid in equal interest-free EMIs. Enter amount, rate, loan date, first EMI date and the number of EMIs to get every monthly payment, a chart of principal owed and interest due, and a month-by-month schedule. Navy page, teal and red figures, rupees in lakh and crore.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a money tool, exact and calm
+   IDEA a bank's loan sanction sheet that shows the two repayment phases side by side
+   PICTURE the two EMIs drawn large over a 211:85 timeline, and a chart of principal owed falling while the interest kept aside climbs, then drains
+   COLOUR navy #0b1433 ground; teal #4fc1c6 principal, red #e8452c interest, yellow #f7e463 for markers; soft blue for controls
+   TYPE Red Hat Display 800 for figures and titles + Red Hat Text
+   LAYOUT laptop: title across top, inputs left and result right, worked steps in three columns, full schedule below; phone: title, result, inputs, steps, schedule */
+:root{color-scheme:dark;--bg:#0b1433;--band:#0e1a42;--panel:#111c48;--panel2:#18255a;--line:#26346c;--edge:#3a4785;--ink:#eef1fb;--mute:#a9b3d8;--p:#4fc1c6;--i:#e8452c;--it:#ff7d62;--acc:#f7e463;--blue:#7c8cf5;--track:#2a3770}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.top{padding-bottom:8px}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 40px;align-items:end}
+h1{font:800 clamp(32px,4.4vw,48px)/1.05 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 clamp(21px,2.3vw,27px)/1.15 "Red Hat Display",system-ui,sans-serif;letter-spacing:-.01em;margin:0 0 6px;text-wrap:balance}
+p,fieldset{margin:0}
+.lede{color:var(--mute);max-width:56ch;justify-self:end}
+.mute{color:var(--mute)}
+.calc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+.field+.field{margin-top:18px}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.row label,.two label,legend{font-weight:600;display:block;padding:0}
+.row small{display:block;color:var(--mute);font-size:14px;min-height:1.4em}
+.box{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:0 12px;height:46px;width:min(100%,12.5em)}
+.box:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.box.bad{border-color:var(--it);box-shadow:0 0 0 3px color-mix(in srgb,var(--i) 25%,transparent)}
+.box span{color:var(--mute);white-space:nowrap;font-size:15px}
+.box input{flex:1;width:100%;background:none;border:0;color:var(--ink);font:600 16px/1 "Red Hat Text",sans-serif;text-align:right;outline:none;font-variant-numeric:tabular-nums;padding:0}
+.box input[type=date]{text-align:left;font-weight:500}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:36px;background:transparent;cursor:pointer;margin:4px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--pct,50%),var(--track) var(--pct,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid var(--blue);margin-top:-9px}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--blue)}
+input[type=range]:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.two label{margin-bottom:6px}
+.two .box{width:100%}
+.two small{display:block;color:var(--mute);font-size:13px;margin-top:5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.err{color:var(--it);font-size:14px;margin-top:6px}
+.err:empty{display:none}
+fieldset{border:0;padding:0}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--edge);border-radius:10px;overflow:hidden;margin-top:8px}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 10px;text-align:center;font-size:14px;cursor:pointer;position:relative;color:var(--mute)}
+.seg label+label{border-left:1px solid var(--edge)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--panel2);color:var(--ink);box-shadow:inset 0 -3px var(--blue)}
+.seg label:has(input:focus-visible){outline:2px solid var(--acc);outline-offset:-2px}
+button{font:600 15px/1 "Red Hat Text",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--edge);background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--panel2)}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chip{padding:0 12px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--panel2);border-color:var(--blue)}
+button.pri{background:var(--acc);color:#0b1433;border-color:var(--acc)}
+button.pri:hover{background:#fff07f}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+.result{display:flex;flex-direction:column;gap:16px;container-type:inline-size}
+.lbl{color:var(--mute);font-size:14px;display:flex;align-items:center;gap:8px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}
+.emi{margin-top:4px;font:800 clamp(28px,4vw,56px)/1 "Red Hat Display",sans-serif;font-size:clamp(28px,6.5cqi,60px);letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.emi.p{color:var(--p)}
+.emi.i{color:var(--it)}
+.sub{color:var(--mute);margin-top:8px;font-size:14px}
+.tl{display:flex;gap:3px;height:26px}
+.tl i{display:flex;align-items:center;padding:0 8px;font:600 13px/1 "Red Hat Text",sans-serif;font-style:normal;color:#0b1433;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-basis:0;border-radius:6px}
+.tp{background:var(--p)}
+.ti{background:var(--it)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px 20px}
+.num{margin-top:4px;font:700 clamp(20px,2.2vw,25px)/1.1 "Red Hat Display",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.num.it{color:var(--it)}
+.pct{margin-top:3px;color:var(--mute);font-size:13px}
+.dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+.dot.p{background:var(--p)}
+.dot.i{background:var(--i)}
+.chartbox{flex:1;display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid var(--line)}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 18px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:13px}
+.legend span{display:flex;align-items:center;gap:7px}
+.fig{position:relative;flex:1;min-height:230px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y}
+svg text{font:13px "Red Hat Text",sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+svg .gl{stroke:var(--line);stroke-width:1}
+svg .mk{fill:var(--acc);font-weight:600}
+.rd{font-size:14px;min-height:1.5em;color:var(--ink)}
+.note{padding-top:14px;border-top:1px solid var(--line)}
+.note b{white-space:nowrap}
+.how{background:var(--band);border-block:1px solid var(--line);margin-top:clamp(8px,2vw,24px)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.eq{font:700 18px/1.4 "Red Hat Display",sans-serif;margin:10px 0 8px;overflow-wrap:anywhere}
+.step .mute{font-size:15px}
+.fine{font-size:14px;color:var(--mute);margin-top:16px;max-width:95ch}
+.thd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 24px}
+.tools{display:flex;flex-wrap:wrap;gap:10px}
+.seg2{display:inline-flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.seg2 button{border:0;border-radius:0;font-size:14px}
+.seg2 button+button{border-left:1px solid var(--edge)}
+.seg2 button[aria-pressed=true]{background:var(--panel2);box-shadow:inset 0 -3px var(--blue)}
+.tbl{max-height:min(72vh,700px);overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:14px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:8px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+thead th{position:sticky;top:0;background:var(--panel);color:var(--mute);font-weight:500;font-size:13px;z-index:1}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+tr.alt td{background:color-mix(in srgb,var(--panel) 70%,transparent)}
+tr.ms td{border-top:1px solid var(--edge)}
+td.mo{font-weight:600}
+td.pay{font-weight:600}
+td.pay.p{color:var(--p)}
+td.pay.i{color:var(--it)}
+td.dim{color:var(--mute)}
+tr.ph td{background:var(--band);font-weight:600;text-align:left;font-size:14px}
+.bar{display:none}
+@media(max-width:900px){.top .wrap,.steps{grid-template-columns:minmax(0,1fr)}.lede{justify-self:start}.calc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@container (max-width:480px){.pair{grid-template-columns:minmax(0,1fr)}.emi{font-size:clamp(30px,12cqi,52px)}}
+@media(max-width:640px){.calc{grid-template-columns:minmax(0,1fr)}.result{order:-1}
+.bar{display:flex;position:fixed;top:0;left:0;right:0;z-index:5;justify-content:space-between;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 94%,transparent);border-bottom:1px solid var(--line);font-size:13px;color:var(--mute);transform:translateY(-110%);transition:transform .25s ease}
+.bar.on{transform:none}
+.bar b{font:800 17px "Red Hat Display",sans-serif;color:var(--p);margin-left:6px}
+.bar b.it{color:var(--it)}
+table{font-size:13px}th,td{padding:7px 8px}}
+@media(max-width:380px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bar" id="bar" aria-hidden="true"><span><span id="bL1"></span><b id="bE"></b></span><span><span id="bL2"></span><b class="it" id="bI"></b></span></div>
+
+<header class="band top"><div class="wrap">
+  <h1>Home loan EMI calculator</h1>
+  <p class="lede">For loans where equal principal EMIs come first, simple interest on what you still owe is worked out every period and kept aside, and that interest is then repaid in equal EMIs with no further interest. Your figures are remembered on this device.</p>
+</div></header>
+
+<section class="band" style="padding-top:20px"><div class="wrap calc">
+  <form class="panel" id="form" novalidate>
+    <div class="field">
+      <div class="row"><div><label for="amt">Loan amount</label><small id="amtW"></small></div>
+        <div class="box"><span>₹</span><input id="amt" inputmode="numeric" autocomplete="off" aria-describedby="amtE"></div></div>
+      <input type="range" id="amtR" min="500000" max="20000000" step="50000" aria-label="Loan amount slider">
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-v="2500000">₹25 L</button>
+        <button type="button" class="chip" data-v="5000000">₹50 L</button>
+        <button type="button" class="chip" data-v="7500000">₹75 L</button>
+        <button type="button" class="chip" data-v="10000000">₹1 Cr</button>
+      </div>
+      <p class="err" id="amtE"></p>
+    </div>
+    <div class="field">
+      <div class="row"><div><label for="rate">Interest rate</label><small>Simple interest, per year</small></div>
+        <div class="box"><input id="rate" type="number" inputmode="decimal" step="0.05" min="0" max="30" aria-describedby="rateE"><span>% a year</span></div></div>
+      <input type="range" id="rateR" min="1" max="20" step="0.05" aria-label="Interest rate slider">
+      <p class="err" id="rateE"></p>
+    </div>
+    <div class="field two">
+      <div><label for="start">Loan taken on</label><div class="box"><input id="start" type="date" aria-describedby="startE"></div><p class="err" id="startE"></p></div>
+      <div><label for="first">First EMI on</label><div class="box"><input id="first" type="date" aria-describedby="firstE firstW"></div><small id="firstW"></small><p class="err" id="firstE"></p></div>
+    </div>
+    <div class="field two">
+      <div><label for="n1">Principal EMIs</label><div class="box"><input id="n1" type="number" inputmode="numeric" step="1" min="1" max="600" aria-describedby="n1E"><span>months</span></div><p class="err" id="n1E"></p></div>
+      <div><label for="n2">Interest EMIs</label><div class="box"><input id="n2" type="number" inputmode="numeric" step="1" min="1" max="600" aria-describedby="n2E"><span>months</span></div><p class="err" id="n2E"></p></div>
+    </div>
+    <fieldset class="field">
+      <legend>Interest for each period</legend>
+      <div class="seg">
+        <label><input type="radio" name="basis" value="days">Actual days ÷ 365</label>
+        <label><input type="radio" name="basis" value="month">Rate ÷ 12 a month</label>
+      </div>
+    </fieldset>
+    <div class="actions">
+      <button type="button" class="pri" id="copy">Copy summary</button>
+      <button type="button" id="reset">Reset</button>
+    </div>
+  </form>
+
+  <div class="panel result" id="result" aria-live="polite">
+    <div class="pair">
+      <div><p class="lbl"><b class="dot p"></b><span id="l1"></span></p><p class="emi p" id="e1">—</p><p class="sub" id="d1"></p></div>
+      <div><p class="lbl"><b class="dot i"></b><span id="l2"></span></p><p class="emi i" id="e2">—</p><p class="sub" id="d2"></p></div>
+    </div>
+    <div class="tl" aria-hidden="true"><i class="tp" id="tp"></i><i class="ti" id="ti"></i></div>
+    <div class="figs">
+      <div><p class="lbl">Principal</p><p class="num" id="fP">—</p><p class="pct" id="pP">Repaid first</p></div>
+      <div><p class="lbl">Total interest</p><p class="num it" id="fI">—</p><p class="pct" id="pI"></p></div>
+      <div><p class="lbl">Total amount repaid</p><p class="num" id="fT">—</p><p class="pct" id="pT"></p></div>
+    </div>
+    <div class="chartbox">
+      <div class="chead"><p class="lbl">Principal owed and interest kept aside</p>
+        <div class="legend"><span><b class="dot p"></b>Principal still owed</span><span><b class="dot i"></b>Interest due</span></div></div>
+      <div class="fig" id="figBox"><svg id="chart" role="img" aria-label="Principal owed falling to zero while interest kept aside builds up, then is repaid"></svg></div>
+      <p class="rd" id="rd"></p>
+    </div>
+    <p class="note" id="find"></p>
+  </div>
+</div></section>
+
+<section class="band how"><div class="wrap">
+  <h2>How each EMI is worked out</h2>
+  <div class="steps">
+    <div class="step"><p class="lbl"><b class="dot p"></b>1. Principal EMI</p><p class="eq" id="s1"></p><p class="mute" id="s1b"></p></div>
+    <div class="step"><p class="lbl"><b class="dot i"></b>2. Interest, kept aside each period</p><p class="eq" id="s2"></p><p class="mute" id="s2b"></p></div>
+    <div class="step"><p class="lbl"><b class="dot i"></b>3. Interest EMI</p><p class="eq" id="s3"></p><p class="mute" id="s3b"></p></div>
+  </div>
+  <p class="fine">Each period runs from one EMI deduction up to the day before the next. A loan taken on 1 Jan with the first EMI on 25 Jan is charged on the full amount for 1 to 24 Jan, 24 days; from 25 Jan, interest runs on the principal left after that EMI, and so on each month. The schedule below also splits each period at the end of every calendar month, which does not change the interest. Days are divided by 365, leap years included. EMIs fall on the same date every month, moving to the last day in shorter months. Amounts are shown to the paisa; your bank may round each EMI to the rupee.</p>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <div class="thd">
+    <div><h2>Month-by-month schedule</h2><p class="mute" id="tSub"></p></div>
+    <div class="tools">
+      <div class="seg2" role="group" aria-label="Months to show" id="view">
+        <button type="button" data-v="all" aria-pressed="true">All</button>
+        <button type="button" data-v="1" aria-pressed="false">Principal phase</button>
+        <button type="button" data-v="2" aria-pressed="false">Interest phase</button>
+      </div>
+      <button type="button" id="copyT">Copy schedule</button>
+    </div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Month</th><th>From</th><th>To</th><th>Days</th><th>Principal owed</th><th>Interest for these days</th><th>EMI no.</th><th>EMI deducted</th><th>Interest due</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const nf=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+const nf2=new Intl.NumberFormat('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const rs=v=>'₹'+nf.format(Math.round(v));
+const rp=v=>'₹'+nf2.format(Math.abs(v)<0.005?0:v);
+const trim=x=>String(+x.toFixed(2));
+const short=v=>v>=1e7?'₹'+trim(v/1e7)+' Cr':v>=1e5?'₹'+trim(v/1e5)+' L':rs(v);
+const words=v=>v>=1e7?'₹'+trim(v/1e7)+' crore':v>=1e5?'₹'+trim(v/1e5)+' lakh':v>=1e3?'₹'+trim(v/1e3)+' thousand':rs(v);
+const fD=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const dt=ms=>fD.format(ms);
+const fMo=new Intl.DateTimeFormat('en-IN',{month:'short',year:'numeric',timeZone:'UTC'});
+const DAY=864e5;
+const DEF={amt:10000000,rate:8.5,start:'2027-01-01',first:'2027-01-25',n1:211,n2:85,basis:'days'};
+const KEY='home-loan-simple-v1',OLD='home-emi-calc-v1';
+const HINT='Point at the chart to read any month.';
+const amt=$('amt'),amtR=$('amtR'),rate=$('rate'),rateR=$('rateR'),start=$('start'),first=$('first'),n1=$('n1'),n2=$('n2');
+const svg=$('chart'),box=$('figBox');
+let last=null,geo=null,view='all';
+
+const load=()=>{const s={...DEF};try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object'){for(const k in DEF)if(typeof o[k]===typeof DEF[k])s[k]=o[k]}else{const old=JSON.parse(localStorage.getItem(OLD)||'null');if(old&&typeof old.rate==='number'&&isFinite(old.rate))s.rate=old.rate}}catch(e){}return s};
+const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const fill=el=>{const mn=+el.min,mx=+el.max;el.style.setProperty('--pct',Math.min(100,Math.max(0,(el.value-mn)/(mx-mn)*100))+'%')};
+const basisEl=v=>document.querySelector(`input[name=basis][value="${v==='month'?'month':'days'}"]`);
+const setAll=s=>{amt.value=nf.format(s.amt);rate.value=s.rate;start.value=s.start;first.value=s.first;n1.value=s.n1;n2.value=s.n2;basisEl(s.basis).checked=true};
+const pd=v=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(v||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3]):NaN};
+const ym=n=>{const y=Math.floor(n/12),m=n%12;return [y?`${y} year${y>1?'s':''}`:'',m?`${m} month${m>1?'s':''}`:''].filter(Boolean).join(' ')};
+
+function compute(P,R,D,F,N1,N2,basis){
+  const f=new Date(F),fy=f.getUTCFullYear(),fm=f.getUTCMonth(),fd=f.getUTCDate();
+  const on=k=>{const m=fm+k-1,dim=new Date(Date.UTC(fy,m+1,0)).getUTCDate();return Date.UTC(fy,m,Math.min(fd,dim))};
+  const nextM=t=>{const x=new Date(t);return Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,1)};
+  const E=P/N1,rows=[],segs=[];let bal=P,cum=0,sc=0,prev=D;
+  for(let k=1;k<=N1;k++){
+    const date=on(k),days=Math.round((date-prev)/DAY);
+    const it=basis==='month'&&k>1?bal*R/1200:bal*R/100*days/365;
+    for(let s=prev;s<date;){const e=Math.min(date,nextM(s)),sd=Math.round((e-s)/DAY),si=it*sd/days;sc+=si;segs.push({from:s,to:e-DAY,days:sd,bal,it:si,emi:s===prev&&k>1?rows[k-2]:null,due:sc});s=e}
+    const pay=k===N1?bal:E;cum+=it;
+    rows.push({k,date,days,open:bal,it,pay,close:Math.max(0,bal-pay),due:cum,ph:1});
+    bal-=pay;prev=date;
+  }
+  segs.push({from:prev,to:nextM(prev)-DAY,days:Math.round((nextM(prev)-prev)/DAY),bal:0,it:0,emi:rows[N1-1],due:cum});
+  const I=cum,E2=I/N2;let rem=I;
+  for(let j=1;j<=N2;j++){const pay=j===N2?rem:E2;rem-=pay;rows.push({k:N1+j,date:on(N1+j),days:0,open:0,it:0,pay,close:0,due:Math.max(0,rem),ph:2})}
+  const r=R/1200,std=r===0?0:P*r*(1+r)**N1/((1+r)**N1-1)*N1-P;
+  return {P,R,D,F,N1,N2,basis,E,I,E2,rows,segs,N:N1+N2,total:P+I,std};
+}
+
+function read(){
+  const errs={};
+  const raw=amt.value.replace(/[^\d.]/g,''),P=raw===''?NaN:+raw;
+  const R=rate.value===''?NaN:+rate.value;
+  const D=pd(start.value),F=pd(first.value);
+  const N1=n1.value===''?NaN:+n1.value,N2=n2.value===''?NaN:+n2.value;
+  const basis=document.querySelector('input[name=basis]:checked')?.value==='month'?'month':'days';
+  if(!(P>=1000))errs.amt='Enter a loan amount of at least ₹1,000.';else if(P>1e10)errs.amt='Enter an amount up to ₹1,000 crore.';
+  if(!(R>=0&&R<=30))errs.rate='Enter a rate between 0% and 30% a year.';
+  if(isNaN(D))errs.start='Enter the date the loan is paid out.';
+  if(isNaN(F))errs.first='Enter the date of the first EMI.';
+  else if(!isNaN(D)&&F<=D)errs.first='The first EMI has to be after the loan date.';
+  else if(!isNaN(D)&&F-D>366*DAY)errs.first='The first EMI should fall within a year of the loan date.';
+  if(!(Number.isInteger(N1)&&N1>=1&&N1<=600))errs.n1='Enter a whole number from 1 to 600.';
+  if(!(Number.isInteger(N2)&&N2>=1&&N2<=600))errs.n2='Enter a whole number from 1 to 600.';
+  return {P,R,D,F,N1,N2,basis,errs};
+}
+
+function blank(){
+  for(const id of ['e1','e2','fP','fI','fT','bE','bI'])$(id).textContent='—';
+  for(const id of ['d1','d2','pI','pT','tp','ti','s1','s1b','s2','s2b','s3','s3b','tSub','bL1','bL2'])$(id).textContent='';
+  $('l1').textContent='Principal EMI';$('l2').textContent='Interest EMI';
+  $('find').textContent='Fix the highlighted field to see your EMIs.';$('rd').textContent='';
+  $('tb').innerHTML='';draw();
+}
+
+function render(){
+  const {P,R,D,F,N1,N2,basis,errs}=read();
+  for(const k of ['amt','rate','start','first','n1','n2']){const e=errs[k]||'';$(k+'E').textContent=e;$(k).closest('.box').classList.toggle('bad',!!e);$(k).setAttribute('aria-invalid',e?'true':'false')}
+  $('amtW').textContent=errs.amt?'':words(P);
+  const d1=Math.round((F-D)/DAY);
+  $('firstW').textContent=errs.start||errs.first?'':`${d1} day${d1===1?'':'s'} of interest on the full amount`;
+  for(const c of document.querySelectorAll('.chip'))c.setAttribute('aria-pressed',String(+c.dataset.v===P));
+  if(!errs.amt){amtR.value=P;fill(amtR)}
+  if(!errs.rate){rateR.value=R;fill(rateR)}
+  if(Object.keys(errs).length){last=null;blank();return}
+  save({amt:P,rate:R,start:start.value,first:first.value,n1:N1,n2:N2,basis});
+  const d=compute(P,R,D,F,N1,N2,basis);last=d;
+  const rw=d.rows,a1=rw[0],z1=rw[N1-1],a2=rw[N1],z2=rw[d.N-1];
+  $('l1').textContent=`Months 1–${N1}: principal EMI`;
+  $('l2').textContent=`Months ${N1+1}–${d.N}: interest EMI`;
+  $('e1').textContent=rp(d.E);$('e2').textContent=rp(d.E2);
+  $('d1').textContent=`${dt(a1.date)} to ${dt(z1.date)}`;
+  $('d2').textContent=`${dt(a2.date)} to ${dt(z2.date)}`;
+  $('tp').style.flexGrow=N1;$('ti').style.flexGrow=N2;
+  $('tp').textContent=`${N1} months`;$('ti').textContent=`${N2} months`;
+  $('fP').textContent=rs(P);
+  $('fI').textContent=rs(d.I);$('pI').textContent=`${Math.round(d.I/P*100)}% of the loan, repaid last`;
+  $('fT').textContent=rs(d.total);$('pT').textContent=`over ${ym(d.N)}`;
+  $('bL1').textContent=`1–${N1}`;$('bL2').textContent=`${N1+1}–${d.N}`;
+  $('bE').textContent=rs(d.E);$('bI').textContent=rs(d.E2);
+  const find=$('find');find.textContent='';
+  if(R===0)find.textContent='At 0% no interest builds up, so only the principal EMIs are due.';
+  else{const b1=document.createElement('b'),b2=document.createElement('b');b1.textContent=short(d.I);b2.textContent=short(d.std);
+    find.append('The interest kept aside comes to ',b1,` and is repaid with no further interest. A regular reducing-balance home loan at ${R}% over the same ${N1} months would charge about `,b2,' in interest.')}
+  $('rd').textContent=HINT;
+
+  $('s1').textContent=`${rs(P)} ÷ ${N1} = ${rp(d.E)}`;
+  $('s1b').textContent=`Paid every month from ${dt(a1.date)} to ${dt(z1.date)}. The principal you owe falls by this much each time.`;
+  $('s2').textContent=`${rs(P)} × ${R}% × ${a1.days} day${a1.days===1?'':'s'} ÷ 365 = ${rp(a1.it)}`;
+  let nx='';
+  if(N1>1){const b=rw[1];nx=basis==='month'?` From ${dt(a1.date)}, after the first EMI: ${rp(b.open)} × ${R}% ÷ 12 = ${rp(b.it)}.`:` Then ${dt(a1.date)} to ${dt(b.date-DAY)}, after the first EMI: ${rp(b.open)} × ${R}% × ${b.days} days ÷ 365 = ${rp(b.it)}.`}
+  $('s2b').textContent=`First period, ${dt(D)} to ${dt(a1.date-DAY)}, on the full amount.${nx} Each period's interest is set aside, never added to the principal, so no interest is charged on interest.`;
+  $('s3').textContent=`${rp(d.I)} ÷ ${N2} = ${rp(d.E2)}`;
+  $('s3b').textContent=`All the interest set aside over ${N1} months, repaid from ${dt(a2.date)} to ${dt(z2.date)} with no further interest.`;
+  $('tSub').textContent=`${d.N} EMIs from ${dt(a1.date)} to ${dt(z2.date)}. A new row starts on every EMI date and every 1st of the month, so each row is a stretch of days at one principal amount. Interest due is the running total set aside, then what is left to repay.`;
+  table();draw();
+}
+
+function table(){
+  const d=last;if(!d){$('tb').innerHTML='';return}
+  const h1=`<tr class="ph"><td colspan="9">Principal phase: EMIs 1–${d.N1}, ${rp(d.E)} a month</td></tr>`;
+  const h2=`<tr class="ph"><td colspan="9">Interest phase: EMIs ${d.N1+1}–${d.N}, ${rp(d.E2)} a month, no further interest</td></tr>`;
+  let lastMo='',alt=false;
+  const mo=t=>{const l=fMo.format(t);if(l===lastMo)return '';lastMo=l;alt=!alt;return l};
+  const tr=(l,cells)=>`<tr class="${alt?'alt':''}${l?' ms':''}"><td class="mo">${l}</td>${cells}</tr>`;
+  const dash='<td class="dim">—</td>';
+  const p1=d.segs.map(s=>{const l=mo(s.from);return tr(l,`<td>${dt(s.from)}</td><td>${dt(s.to)}</td><td>${s.days}</td><td>${rp(s.bal)}</td><td>${rp(s.it)}</td>${s.emi?`<td>${s.emi.k}</td><td class="pay p">${rp(s.emi.pay)}</td>`:dash+dash}<td>${rp(s.due)}</td>`)}).join('');
+  lastMo='';
+  const p2=d.rows.filter(o=>o.ph===2).map(o=>{const l=mo(o.date);return tr(l,`<td>${dt(o.date)}</td>${dash.repeat(4)}<td>${o.k}</td><td class="pay i">${rp(o.pay)}</td><td>${rp(o.due)}</td>`)}).join('');
+  $('tb').innerHTML=(view!=='2'?h1+p1:'')+(view!=='1'?h2+p2:'');
+}
+
+function axisLbl(v,narrow){
+  if(v===0)return '0';
+  const s=v>=1e7?trim(v/1e7)+' Cr':v>=1e5?trim(v/1e5)+' L':v>=1e3?trim(v/1e3)+'k':nf.format(v);
+  return narrow?s:'₹'+s;
+}
+
+function draw(){
+  const W=box.clientWidth,H=box.clientHeight;
+  if(!W||!H)return;
+  if(!last){geo=null;svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Enter valid figures to see the chart</text>`;return}
+  const d=last,N=d.N,narrow=W<520,m={l:narrow?42:58,r:10,t:28,b:26};
+  const iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const max=Math.max(d.P,d.I),raw=max/4,mag=10**Math.floor(Math.log10(raw));
+  const step=[1,2,2.5,5,10].find(k=>k*mag>=raw)*mag,top=Math.ceil(max/step-1e-9)*step;
+  const X=k=>m.l+k/N*iw,Y=v=>m.t+ih-v/top*ih,base=Y(0);
+  let g='';
+  for(let v=0;v<=top+step/2;v+=step){const y=Y(v);g+=`<line class="gl" x1="${m.l}" x2="${W-m.r}" y1="${y}" y2="${y}"/><text x="${m.l-8}" y="${y+4}" text-anchor="end">${axisLbl(v,narrow)}</text>`}
+  const every=N<=60?12:narrow||N>360?120:60;
+  for(let k=0;k<=N;k+=every){const yr=new Date(k===0?d.D:d.rows[k-1].date).getUTCFullYear();g+=`<text x="${X(k)}" y="${H-8}" text-anchor="${k===0?'start':'middle'}">${yr}</text>`}
+  let ip=`M${X(0)},${base}`;for(const o of d.rows)ip+=` L${X(o.k)},${Y(o.due)}`;
+  g+=`<path d="M${X(0)},${Y(d.P)} L${X(d.N1)},${base} L${X(0)},${base} Z" fill="var(--p)" fill-opacity=".28"/>`;
+  g+=`<path d="${ip} L${X(N)},${base} Z" fill="var(--i)" fill-opacity=".3"/>`;
+  g+=`<path d="M${X(0)},${Y(d.P)} L${X(d.N1)},${base}" stroke="var(--p)" stroke-width="2.5" fill="none"/>`;
+  g+=`<path d="${ip}" stroke="var(--it)" stroke-width="2.5" fill="none" stroke-linejoin="round"/>`;
+  const cx=X(d.N1),lbl=narrow?`Month ${d.N1}`:`Month ${d.N1}: principal cleared, ${short(d.I)} interest due`;
+  const anc=cx>W*0.62?'end':cx<W*0.3?'start':'middle',tx=anc==='end'?cx+6:anc==='start'?cx-6:cx;
+  g+=`<line x1="${cx}" x2="${cx}" y1="${m.t-8}" y2="${base}" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  if(d.I>0)g+=`<circle cx="${cx}" cy="${Y(d.I)}" r="5" fill="var(--acc)"/>`;
+  g+=`<text class="mk" x="${tx}" y="${m.t-13}" text-anchor="${anc}">${lbl}</text>`;
+  g+=`<line id="hv" x1="0" x2="0" y1="${m.t}" y2="${base}" stroke="var(--ink)" stroke-width="1" style="visibility:hidden"/>`;
+  svg.innerHTML=g;
+  geo={X,m,iw,N};
+}
+
+function readout(k){
+  const d=last;
+  if(k===0)return `${dt(d.D)}: loan of ${rs(d.P)} paid out.`;
+  const o=d.rows[k-1];
+  return o.ph===1
+    ?`Month ${k}, ${dt(o.date)}: you pay ${rp(o.pay)}. Principal left ${short(o.close)}, interest set aside ${short(o.due)}.`
+    :`Month ${k}, ${dt(o.date)}: you pay ${rp(o.pay)} towards interest. Interest left ${short(o.due)}.`;
+}
+const hover=e=>{if(!geo||!last)return;const r=svg.getBoundingClientRect();const k=Math.max(0,Math.min(geo.N,Math.round((e.clientX-r.left-geo.m.l)/geo.iw*geo.N)));const hv=$('hv');if(hv){hv.setAttribute('x1',geo.X(k));hv.setAttribute('x2',geo.X(k));hv.style.visibility='visible'}$('rd').textContent=readout(k)};
+svg.addEventListener('pointermove',hover);
+svg.addEventListener('pointerdown',hover);
+svg.addEventListener('pointerleave',()=>{const hv=$('hv');if(hv)hv.style.visibility='hidden';if(last)$('rd').textContent=HINT});
+
+const ro=new ResizeObserver(draw);ro.observe(box);
+const io=new IntersectionObserver(es=>{for(const e of es)$('bar').classList.toggle('on',!e.isIntersecting&&e.boundingClientRect.top<0)});
+io.observe($('result'));
+
+const flash=(b,t,orig)=>{b.textContent=t;setTimeout(()=>b.textContent=orig,1800)};
+const copy=async(b,text,ok,orig)=>{if(!last)return flash(b,'Fix the inputs first',orig);try{await navigator.clipboard.writeText(text);flash(b,ok,orig)}catch(e){flash(b,'Copy was blocked',orig)}};
+
+$('form').addEventListener('submit',e=>{e.preventDefault();render()});
+$('form').addEventListener('input',e=>{if(e.target===amtR)amt.value=nf.format(+amtR.value);else if(e.target===rateR)rate.value=+rateR.value;render()});
+$('form').addEventListener('change',e=>{if(e.target.name==='basis'||e.target.type==='date')render()});
+amt.addEventListener('blur',()=>{const {P,errs}=read();if(!errs.amt)amt.value=nf.format(P)});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;amt.value=nf.format(+b.dataset.v);render()});
+$('reset').addEventListener('click',()=>{setAll(DEF);render()});
+$('view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;for(const x of $('view').querySelectorAll('button'))x.setAttribute('aria-pressed',String(x===b));table()});
+$('copy').addEventListener('click',()=>{const d=last;copy($('copy'),d?[
+  `Home loan: ${rs(d.P)} at ${d.R}% simple interest, taken on ${dt(d.D)}`,
+  `Months 1–${d.N1} (${dt(d.rows[0].date)} to ${dt(d.rows[d.N1-1].date)}): ${rp(d.E)} a month towards principal`,
+  `Months ${d.N1+1}–${d.N} (${dt(d.rows[d.N1].date)} to ${dt(d.rows[d.N-1].date)}): ${rp(d.E2)} a month towards interest`,
+  `Total interest: ${rp(d.I)}`,`Total repaid: ${rp(d.total)}`].join('\n'):'','Copied','Copy summary')});
+$('copyT').addEventListener('click',()=>{const d=last;const f=v=>v.toFixed(2);const lines=d?[
+  ['Month','From','To','Days','Principal owed','Interest for these days','EMI no.','EMI deducted','Interest due'],
+  ...d.segs.map(s=>[fMo.format(s.from),dt(s.from),dt(s.to),s.days,f(s.bal),f(s.it),s.emi?s.emi.k:'',s.emi?f(s.emi.pay):'',f(s.due)]),
+  ...d.rows.filter(o=>o.ph===2).map(o=>[fMo.format(o.date),dt(o.date),'','','','',o.k,f(o.pay),f(o.due)])]:[];
+  copy($('copyT'),lines.map(a=>a.join('\t')).join('\n'),`Copied ${Math.max(0,lines.length-1)} rows`,'Copy schedule')});
+
+setAll(load());
+render();
+}
+</script>
+</body>
+</html>
